@@ -9,15 +9,14 @@ public class StockRetry {
 
     private StockRetry(){}
 
-    public static RetryPolicy policy(long maxRetries,long delay,double multiplier,long maxDelay){
+    public static RetryPolicy policy(long maxRetries,Duration delay,double multiplier,Duration maxDelay){
 
         return RetryPolicy.builder()
                 .maxRetries(maxRetries)
-                .delay(Duration.ofMillis(delay))
+                .delay(delay)
                 .multiplier(multiplier)
-                .maxDelay(Duration.ofMillis(maxDelay))
+                .maxDelay(maxDelay)
                 .includes(StockUnavailableException.class)
-                .excludes(SkuNotFoundException.class)
                 .build();
     }
 }

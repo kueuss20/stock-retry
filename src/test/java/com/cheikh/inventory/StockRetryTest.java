@@ -6,6 +6,7 @@ import org.springframework.core.retry.RetryPolicy;
 import org.springframework.core.retry.RetryTemplate;
 import org.springframework.util.backoff.BackOffExecution;
 
+import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -42,7 +43,7 @@ public class StockRetryTest {
 @Test
 public void maxRetriesZeroMeansExactOneCall(){
     StockRetryTest.FakeStaticApi api = new StockRetryTest.FakeStaticApi(new StockUnavailableException("down"));
-    RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(0L,200L,1.5,500));
+    RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(0L, Duration.ofMillis(200L),1.5,Duration.ofMillis(500)));
 
     StockUnavailableException ex = Assertions.assertThrows(StockUnavailableException.class, () -> retryTemplate.
             invoke(()->api.available("sku-1")));
@@ -56,7 +57,7 @@ public void retryAtMaxRetriesAfterInitialCall(){
             new StockUnavailableException("down-1"),
             new StockUnavailableException("down-2"),
             new StockUnavailableException("down-3"));
-    RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(2L,200L,1.5,500));
+    RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(2L,Duration.ofMillis(200L),1.5,Duration.ofMillis(500)));
 
     StockUnavailableException ex = Assertions.assertThrows(StockUnavailableException.class, () -> retryTemplate.
             invoke(()->api.available("sku-1")));
@@ -67,7 +68,7 @@ public void retryAtMaxRetriesAfterInitialCall(){
 public void doesNotRetrySkuNotFoundException(){
     StockRetryTest.FakeStaticApi api = new StockRetryTest.FakeStaticApi(
             new SkuNotFoundException("notfound"));
-       RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(2L,200L,1.5,500));
+       RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(2L,Duration.ofMillis(200L),1.5,Duration.ofMillis(500)));
 
     StockUnavailableException ex = Assertions.assertThrows(StockUnavailableException.class, () -> retryTemplate.
             invoke(()->api.available("sku-1")));
@@ -78,7 +79,7 @@ public void doesNotRetrySkuNotFoundException(){
     @Test
     public void retriesWithStockUnavailableExceptionNested(){
         StockRetryTest.FakeStaticApi api = new StockRetryTest.FakeStaticApi(new RuntimeException("wrapper",new StockUnavailableException("down")));
-        RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(1L,200L,1.5,500));
+        RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(1L,Duration.ofMillis(200L),1.5,Duration.ofMillis(500)));
         RuntimeException ex = Assertions.assertThrows(RuntimeException.class, () -> retryTemplate.
                 invoke(()->api.available("sku-1")));
         Assertions.assertEquals("wrapper", ex.getMessage());
@@ -87,7 +88,7 @@ public void doesNotRetrySkuNotFoundException(){
 
     @Test
     public void policyCapsBackoffAndStopsAfterExactlyMaxRetries(){
-        RetryPolicy policy = StockRetry.policy(4L,200L,1.5,500);
+        RetryPolicy policy = StockRetry.policy(4L,Duration.ofMillis(200L),1.5,Duration.ofMillis(500));
 
         BackOffExecution backOffExecution = policy.getBackOff().start();
         List<Long> waits = new ArrayList<>();
@@ -106,7 +107,7 @@ public void doesNotRetrySkuNotFoundException(){
         StockUnavailableException f4 = new StockUnavailableException("attempt-4");
 
         FakeStaticApi api = new FakeStaticApi(f1,f2,f3,f4);
-        RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(maxRetries,200L,1.5,500));
+        RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(maxRetries,Duration.ofMillis(200L),1.5,Duration.ofMillis(500)));
         StockLookup lookup = new StockLookup(api,retryTemplate);
 
         StockUnavailableException unavailableException = Assertions.assertThrows(StockUnavailableException.class, () -> lookup.availableOrThrow("sku-1"));
@@ -119,7 +120,7 @@ public void doesNotRetrySkuNotFoundException(){
     public void availableOnUknownSkuFailAfterOneCall(){
         SkuNotFoundException f1 = new SkuNotFoundException("unknown");
         FakeStaticApi api = new FakeStaticApi(f1);
-        RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(3L,200L,1.5,500));
+        RetryTemplate retryTemplate = new RetryTemplate(StockRetry.policy(3L,Duration.ofMillis(200L),1.5,Duration.ofMillis(500)));
         StockLookup lookup = new StockLookup(api,retryTemplate);
 
         StockLookupFailedException ex = Assertions.assertThrows(StockLookupFailedException.class, () -> lookup.available("UNKNOWN-SKU"));
